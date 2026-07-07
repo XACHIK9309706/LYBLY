@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Стрельба по сердечкам</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Cormorant Garamond', serif;
+            background: #141414;
+            color: #e0d6c8;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            touch-action: none;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background:
+                radial-gradient(ellipse at 30% 20%, rgba(60, 80, 70, 0.2) 0%, transparent 60%),
+                radial-gradient(ellipse at 70% 80%, rgba(40, 60, 50, 0.15) 0%, transparent 50%),
+                repeating-linear-gradient(45deg, rgba(255,255,240,0.01) 0px, rgba(255,255,240,0.01) 2px, transparent 2px, transparent 8px);
+            pointer-events: none;
+            z-index: 0;
+            background-color: #1c1c1c;
+        }
+        body::after {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E");
+            background-repeat: repeat;
+            opacity: 0.4;
+        }
+
+        .eye-motif {
+            position: fixed;
+            top: 12%;
+            right: 5%;
+            font-size: clamp(60px, 12vw, 120px);
+            opacity: 0.15;
+            color: #d4c9b8;
+            transform: rotate(10deg);
+            z-index: 1;
+            pointer-events: none;
+            font-family: 'Playfair Display', serif;
+            text-shadow: 0 0 20px rgba(200,180,160,0.1);
+        }
+        .eye-motif::before {
+            content: '✦';
+            display: block;
+            font-size: 0.3em;
+            text-align: center;
+            margin-top: -10px;
+            letter-spacing: 4px;
+        }
+
+        .tv-frame {
+            position: fixed;
+            bottom: 8%;
+            left: 3%;
+            width: clamp(120px, 25vw, 220px);
+            height: clamp(80px, 18vw, 150px);
+            border: 3px solid rgba(180, 160, 140, 0.2);
+            border-radius: 20% 20% 30% 30% / 40% 40% 20% 20%;
+            background: rgba(30, 30, 30, 0.3);
+            backdrop-filter: blur(2px);
+            box-shadow: 0 0 30px rgba(0,0,0,0.6), inset 0 0 20px rgba(0,0,0,0.5);
+            z-index: 1;
+            pointer-events: none;
+            transform: rotate(-6deg);
+        }
+        .tv-frame::after {
+            content: '◉';
+            position: absolute;
+            bottom: 10%;
+            right: 12%;
+            font-size: 12px;
+            color: rgba(180, 160, 140, 0.2);
+        }
+        .tv-frame::before {
+            content: '⏺';
+            position: absolute;
+            top: 15%;
+            left: 15%;
+            font-size: 16px;
+            color: rgba(180, 160, 140, 0.1);
+        }
+
+        .botanical {
+            position: fixed;
+            bottom: 20%;
+            right: 8%;
+            font-size: clamp(40px, 10vw, 90px);
+            color: rgba(60, 100, 80, 0.15);
+            z-index: 1;
+            pointer-events: none;
+            transform: rotate(25deg);
+            line-height: 0.8;
+            letter-spacing: -10px;
+        }
+        .botanical span {
+            display: inline-block;
+            transform: rotate(15deg);
+        }
+
+        .app {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            padding: 20px 28px 20px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+            border-bottom: 1px solid rgba(200, 180, 160, 0.15);
+            padding-bottom: 14px;
+        }
+        .title-group {
+            display: flex;
+            flex-direction: column;
+        }
+        .title {
+            font-family: 'Playfair Display', serif;
+            font-weight: 700;
+            font-size: clamp(30px, 6vw, 52px);
+            font-style: italic;
+            letter-spacing: -0.02em;
+            line-height: 1;
+            color: #d4c9b8;
+            text-shadow: 0 0 20px rgba(200, 180, 160, 0.05);
+        }
+        .title .accent {
+            color: #8b6b5c;
+        }
+        .subtitle {
+            font-family: 'Cormorant Garamond', serif;
+            font-weight: 400;
+            font-style: italic;
+            font-size: clamp(14px, 2vw, 18px);
+            letter-spacing: 3px;
+            color: #8a7a6a;
+            margin-top: 2px;
+        }
+        .subtitle .target {
+            color: #d4c9b8;
+            font-weight: 600;
+        }
+        .score-area {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+        }
+        .score {
+            font-family: 'Cormorant Garamond', serif;
+            font-weight: 600;
+            font-size: clamp(30px, 4vw, 44px);
+            color: #d4c9b8;
+        }
+        .score-label {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 14px;
+            font-weight: 400;
+            letter-spacing: 2px;
+            color: #7a6a5a;
+            margin-right: 4px;
+        }
+        #musicToggle {
+            background: rgba(255, 255, 240, 0.04);
+            border: 1px solid rgba(200, 180, 160, 0.2);
+            border-radius: 40px;
+            padding: 6px 16px;
+            font-size: 18px;
+            color: #d4c9b8;
+            cursor: pointer;
+            transition: 0.2s;
+            font-family: 'Cormorant Garamond', serif;
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(20, 20, 20, 0.4);
+        }
+        #musicToggle:active {
+            transform: scale(0.95);
+            background: rgba(255,255,240,0.08);
+        }
+        #musicToggle .icon {
+            font-size: 16px;
+        }
+
+        .game-area {
+            flex: 1;
+            position: relative;
+            background: rgba(20, 20, 20, 0.3);
+            backdrop-filter: blur(2px);
+            border-radius: 12px;
+            overflow: hidden;
+            touch-action: none;
+            box-shadow: 0 0 0 1px rgba(200, 180, 160, 0.06), inset 0 0 40px rgba(0,0,0,0.4);
+            border: 1px solid rgba(200, 180, 160, 0.05);
+        }
+        .game-area::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image:
+                linear-gradient(rgba(200, 180, 160, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(200, 180, 160, 0.02) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .game-area::after {
+            content: '';
+            position: absolute;
+            top: -20%;
+            left: -20%;
+            width: 140%;
+            height: 140%;
+            background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.2) 80%);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .heart-target {
+            position: absolute;
+            font-size: clamp(40px, 8vw, 60px);
+            cursor: pointer;
+            touch-action: none;
+            transition: transform 0.15s ease, opacity 0.15s ease;
+            z-index: 3;
+            user-select: none;
+            line-height: 1;
+            will-change: transform, left, top;
+            filter: drop-shadow(0 4px 15px rgba(180, 80, 60, 0.3));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .heart-target:active {
+            transform: scale(0.8);
+        }
+        .heart-target.hit {
+            animation: pop 0.3s ease forwards;
+        }
+        @keyframes pop {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(2); opacity: 0.6; filter: drop-shadow(0 0 30px rgba(200, 100, 80, 0.6)); }
+            100% { transform: scale(0); opacity: 0; }
+        }
+
+        .heart-target.normal {
+            color: #b55a4a;
+            text-shadow: 0 0 20px rgba(180, 80, 60, 0.2);
+        }
+        .heart-target.double {
+            color: #ff6b6b;
+            text-shadow: 0 0 30px rgba(255, 100, 100, 0.5);
+            filter: drop-shadow(0 0 20px rgba(255, 100, 100, 0.4));
+        }
+        .heart-target.broken {
+            color: #6a6a6a;
+            filter: grayscale(0.6) drop-shadow(0 4px 15px rgba(0,0,0,0.2));
+            text-shadow: 0 0 10px rgba(0,0,0,0.3);
+            opacity: 0.9;
+            animation: blink 0.8s infinite alternate;
+        }
+        @keyframes blink {
+            0% { opacity: 0.6; }
+            100% { opacity: 1; }
+        }
+
+        .heart-target.bomb {
+            color: #ff4444;
+            text-shadow: 0 0 30px rgba(255, 50, 50, 0.5);
+            filter: drop-shadow(0 0 20px rgba(255, 50, 50, 0.3));
+            animation: bombShake 0.5s infinite alternate;
+        }
+        @keyframes bombShake {
+            0% { transform: rotate(-5deg); }
+            100% { transform: rotate(5deg); }
+        }
+
+        .heart-target.photo {
+            background-size: cover;
+            background-position: center;
+            border-radius: 50%;
+            border: 2px solid #ffd700;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.4);
+            width: clamp(40px, 8vw, 60px);
+            height: clamp(40px, 8vw, 60px);
+            font-size: 0; /* убираем текст */
+        }
+
+        .win-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 10, 10, 0.85);
+            backdrop-filter: blur(8px);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            padding: 30px;
+            text-align: center;
+            animation: fadeIn 0.7s ease;
+        }
+        .win-overlay.show {
+            display: flex;
+        }
+        @keyframes fadeIn {
+            0% { opacity: 0; transform: scale(0.96); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        .win-content {
+            max-width: 560px;
+            width: 100%;
+            background: rgba(30, 30, 30, 0.7);
+            backdrop-filter: blur(8px);
+            padding: 40px 30px;
+            border-radius: 20px;
+            border: 1px solid rgba(200, 180, 160, 0.1);
+            box-shadow: 0 30px 60px rgba(0,0,0,0.6);
+            position: relative;
+        }
+        .win-content::before {
+            content: '✦ ✦ ✦ ✦ ✦';
+            display: block;
+            letter-spacing: 6px;
+            color: rgba(200, 180, 160, 0.2);
+            font-size: 14px;
+            margin-bottom: 14px;
+        }
+        .win-content::after {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: 10%;
+            width: 80%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(200,180,160,0.1), transparent);
+        }
+        .win-heart {
+            font-size: clamp(80px, 18vw, 130px);
+            color: #b55a4a;
+            animation: heartbeat 1.2s infinite ease-in-out;
+            display: block;
+            margin-bottom: 4px;
+            filter: drop-shadow(0 0 30px rgba(180, 80, 60, 0.2));
+        }
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            14% { transform: scale(1.12); }
+            28% { transform: scale(1); }
+            42% { transform: scale(1.08); }
+            70% { transform: scale(1); }
+        }
+        .win-message {
+            font-family: 'Playfair Display', serif;
+            font-weight: 700;
+            font-style: italic;
+            font-size: clamp(28px, 6vw, 42px);
+            color: #d4c9b8;
+            line-height: 1.2;
+            margin: 6px 0 10px;
+            text-shadow: 0 0 30px rgba(200, 180, 160, 0.05);
+        }
+        .win-message small {
+            display: block;
+            font-family: 'Cormorant Garamond', serif;
+            font-weight: 400;
+            font-style: italic;
+            font-size: clamp(18px, 3vw, 24px);
+            color: #9a8a7a;
+            margin-top: 8px;
+        }
+
+        .win-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 14px;
+            margin-top: 20px;
+        }
+        .link-btn, .reset-btn {
+            background: rgba(200, 180, 160, 0.12);
+            border: 1px solid rgba(200, 180, 160, 0.3);
+            color: #d4c9b8;
+            font-family: 'Cormorant Garamond', serif;
+            font-weight: 600;
+            font-size: 20px;
+            letter-spacing: 2px;
+            padding: 12px 30px;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: 0.2s;
+            text-transform: uppercase;
+            backdrop-filter: blur(4px);
+            text-decoration: none;
+            display: inline-block;
+            background: rgba(180, 80, 60, 0.15);
+            border-color: #b55a4a;
+            color: #e0d6c8;
+            box-shadow: 0 0 20px rgba(180, 80, 60, 0.1);
+        }
+        .link-btn:hover, .reset-btn:hover {
+            background: rgba(180, 80, 60, 0.25);
+            transform: scale(1.02);
+        }
+        .link-btn:active, .reset-btn:active {
+            transform: scale(0.95);
+        }
+        .reset-btn {
+            background: rgba(200, 180, 160, 0.08);
+            border-color: rgba(200, 180, 160, 0.3);
+        }
+        .reset-btn:hover {
+            background: rgba(200, 180, 160, 0.2);
+        }
+
+        @media (max-width: 500px) {
+            .app { padding: 12px 16px; }
+            .header { flex-direction: column; align-items: stretch; gap: 8px; }
+            .score-area { justify-content: space-between; }
+            #musicToggle { padding: 4px 12px; font-size: 16px; }
+            .win-buttons { flex-direction: column; align-items: center; }
+            .link-btn, .reset-btn { font-size: 18px; padding: 10px 24px; width: 100%; max-width: 260px; }
+            .heart-target.photo {
+                width: clamp(40px, 8vw, 50px);
+                height: clamp(40px, 8vw, 50px);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="eye-motif">⊙</div>
+    <div class="tv-frame"></div>
+    <div class="botanical"><span>🌿</span><span>🌱</span></div>
+
+    <div class="app">
+        <div class="header">
+            <div class="title-group">
+                <div class="title">Shoot <span class="accent">♥</span></div>
+                <div class="subtitle" id="subtitle">цель: <span class="target" id="targetDisplay">67</span></div>
+            </div>
+            <div class="score-area">
+                <div class="score">
+                    <span class="score-label">счёт</span>
+                    <span id="scoreDisplay">0</span>
+                </div>
+                <button id="musicToggle">
+                    <span class="icon">♫</span> <span id="musicLabel">Вкл</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="game-area" id="gameArea"></div>
+    </div>
+
+    <div class="win-overlay" id="winOverlay">
+        <div class="win-content">
+            <span class="win-heart">❤️</span>
+            <div class="win-message">
+                1:23:13 Зверополис 2
+                <small>Солнце, я тобой очарован!</small>
+            </div>
+            <div class="win-buttons">
+                <a href="https://vkvideo.ru/video-220018529_456248143" target="_blank" class="link-btn">нажми</a>
+                <button class="reset-btn" id="resetBtn">🔄 Заново</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // ---------- КОНФИГ ----------
+            const INITIAL_TARGET = 67;
+            const NEW_TARGET = 1712;
+            const SPAWN_INTERVAL = 700;
+            const MAX_HEARTS = 8;
+            const MAX_BROKEN = 2;
+            const HEART_LIFETIME = 4000;
+
+            const TYPES = {
+                NORMAL: 'normal',
+                DOUBLE: 'double',
+                BROKEN: 'broken',
+                BOMB: 'bomb',
+                PHOTO: 'photo'
+            };
+
+            const EMOJIS = {
+                [TYPES.NORMAL]: '❤️',
+                [TYPES.DOUBLE]: '💕',
+                [TYPES.BROKEN]: '💔',
+                [TYPES.BOMB]: '💣'
+            };
+
+            const SCORES = {
+                [TYPES.NORMAL]: 1,
+                [TYPES.DOUBLE]: 2,
+                [TYPES.BROKEN]: -5,
+                [TYPES.BOMB]: -20,
+                [TYPES.PHOTO]: 50
+            };
+
+            // Вероятности для обычного режима (цель 67)
+            const PROB_BASIC = {
+                [TYPES.NORMAL]: 0.60,
+                [TYPES.DOUBLE]: 0.25,
+                [TYPES.BROKEN]: 0.15
+            };
+
+            // Вероятности для продвинутого режима (цель 1712)
+            const PROB_ADVANCED = {
+                [TYPES.NORMAL]: 0.45,
+                [TYPES.DOUBLE]: 0.20,
+                [TYPES.BROKEN]: 0.15,
+                [TYPES.BOMB]: 0.05,
+                [TYPES.PHOTO]: 0.15
+            };
+
+            // ---------- DOM ----------
+            const gameArea = document.getElementById('gameArea');
+            const scoreDisplay = document.getElementById('scoreDisplay');
+            const targetDisplay = document.getElementById('targetDisplay');
+            const winOverlay = document.getElementById('winOverlay');
+            const resetBtn = document.getElementById('resetBtn');
+            const musicToggle = document.getElementById('musicToggle');
+            const musicLabel = document.getElementById('musicLabel');
+
+            // ---------- СОСТОЯНИЕ ----------
+            let targetScore = INITIAL_TARGET;
+            let score = 0;
+            let hearts = [];
+            let spawnTimer = null;
+            let gameActive = true;
+            let isComplete = false;
+            let animationFrame = null;
+            let winTimer = null;
+
+            // ---------- МУЗЫКА ----------
+            const audio = document.getElementById('bgMusic') || (function() {
+                const a = document.createElement('audio');
+                a.id = 'bgMusic';
+                a.loop = true;
+                a.preload = 'auto';
+                a.style.display = 'none';
+                const source = document.createElement('source');
+                source.src = 'ты случилась.mp3';
+                source.type = 'audio/mpeg';
+                a.appendChild(source);
+                document.body.appendChild(a);
+                return a;
+            })();
+
+            let isMusicPlaying = false;
+
+            function toggleMusic() {
+                if (isMusicPlaying) {
+                    audio.pause();
+                    musicToggle.querySelector('.icon').textContent = '♫';
+                    musicLabel.textContent = 'Выкл';
+                } else {
+                    audio.play().catch(() => {});
+                    musicToggle.querySelector('.icon').textContent = '♪';
+                    musicLabel.textContent = 'Вкл';
+                }
+                isMusicPlaying = !isMusicPlaying;
+            }
+
+            function tryAutoPlay() {
+                if (!isMusicPlaying) {
+                    audio.play().catch(() => {});
+                    musicToggle.querySelector('.icon').textContent = '♪';
+                    musicLabel.textContent = 'Вкл';
+                    isMusicPlaying = true;
+                    document.removeEventListener('touchstart', tryAutoPlay);
+                    document.removeEventListener('click', tryAutoPlay);
+                }
+            }
+
+            document.addEventListener('touchstart', tryAutoPlay, { once: true });
+            document.addEventListener('click', tryAutoPlay, { once: true });
+
+            musicToggle.addEventListener('click', (e) => {
+                e.stopPropagation();
+                toggleMusic();
+            });
+
+            // ---------- ЗВУКИ ----------
+            let audioCtx = null;
+            function initAudio() {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            }
+
+            function playHitSound() {
+                try {
+                    initAudio();
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.frequency.setValueAtTime(1200, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(800, audioCtx.currentTime + 0.06);
+                    gain.gain.setValueAtTime(0.10, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+                    osc.start(audioCtx.currentTime);
+                    osc.stop(audioCtx.currentTime + 0.08);
+                } catch(e) {}
+            }
+
+            function playDoubleSound() {
+                try {
+                    initAudio();
+                    const now = audioCtx.currentTime;
+                    [0, 0.08].forEach((delay) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.frequency.setValueAtTime(1400 + delay * 200, now + delay);
+                        gain.gain.setValueAtTime(0.10, now + delay);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.08);
+                        osc.start(now + delay);
+                        osc.stop(now + delay + 0.08);
+                    });
+                } catch(e) {}
+            }
+
+            function playBrokenSound() {
+                try {
+                    initAudio();
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.2);
+                    gain.gain.setValueAtTime(0.10, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+                    osc.start(audioCtx.currentTime);
+                    osc.stop(audioCtx.currentTime + 0.2);
+                } catch(e) {}
+            }
+
+            function playBombSound() {
+                try {
+                    initAudio();
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(80, audioCtx.currentTime + 0.3);
+                    gain.gain.setValueAtTime(0.10, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+                    osc.start(audioCtx.currentTime);
+                    osc.stop(audioCtx.currentTime + 0.3);
+                } catch(e) {}
+            }
+
+            function playPhotoSound() {
+                try {
+                    initAudio();
+                    const now = audioCtx.currentTime;
+                    [0, 0.1, 0.2, 0.3].forEach((delay) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.frequency.setValueAtTime(800 + delay * 200, now + delay);
+                        gain.gain.setValueAtTime(0.08, now + delay);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.08);
+                        osc.start(now + delay);
+                        osc.stop(now + delay + 0.08);
+                    });
+                } catch(e) {}
+            }
+
+            function playWinSound() {
+                try {
+                    initAudio();
+                    const now = audioCtx.currentTime;
+                    [0, 0.1, 0.2, 0.3, 0.4, 0.5].forEach((delay, i) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.frequency.setValueAtTime(523 + i * 70, now + delay);
+                        gain.gain.setValueAtTime(0.08, now + delay);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.1);
+                        osc.start(now + delay);
+                        osc.stop(now + delay + 0.1);
+                    });
+                } catch(e) {}
+            }
+
+            // ---------- ГЕНЕРАЦИЯ ТИПА ----------
+            function getRandomType() {
+                // Если осталось меньше 10 очков до цели (и мы не перевалили), то только обычные
+                if (score < targetScore && (targetScore - score) < 10) {
+                    return TYPES.NORMAL;
+                }
+
+                const brokenCount = hearts.filter(h => h.type === TYPES.BROKEN).length;
+                // Выбираем вероятности в зависимости от режима
+                let probs;
+                if (targetScore === NEW_TARGET) {
+                    probs = PROB_ADVANCED;
+                } else {
+                    probs = PROB_BASIC;
+                }
+
+                // Если слишком много разбитых, исключаем их
+                if (brokenCount >= MAX_BROKEN) {
+                    // Убираем broken из возможных
+                    const filtered = Object.entries(probs).filter(([type]) => type !== TYPES.BROKEN);
+                    const sum = filtered.reduce((acc, [_, p]) => acc + p, 0);
+                    const rand = Math.random() * sum;
+                    let cum = 0;
+                    for (const [type, p] of filtered) {
+                        cum += p;
+                        if (rand <= cum) return type;
+                    }
+                    return TYPES.NORMAL;
+                }
+
+                // Стандартный выбор
+                const rand = Math.random();
+                let cumulative = 0;
+                for (const [type, prob] of Object.entries(probs)) {
+                    cumulative += prob;
+                    if (rand <= cumulative) return type;
+                }
+                return TYPES.NORMAL;
+            }
+
+            // ---------- ИГРОВАЯ ЛОГИКА ----------
+            function spawnHeart() {
+                if (!gameActive || isComplete) return;
+                if (hearts.length >= MAX_HEARTS) return;
+
+                const type = getRandomType();
+                const emoji = EMOJIS[type] || '';
+                const el = document.createElement('div');
+                el.className = `heart-target ${type}`;
+
+                if (type === TYPES.PHOTO) {
+                    // Для фото используем background-image
+                    el.style.backgroundImage = `url('любимая.jpg')`;
+                    el.style.backgroundSize = 'cover';
+                    el.style.backgroundPosition = 'center';
+                    el.style.borderRadius = '50%';
+                    el.style.border = '2px solid #ffd700';
+                    el.style.boxShadow = '0 0 30px rgba(255, 215, 0, 0.4)';
+                    el.textContent = ''; // убираем текст
+                } else {
+                    el.textContent = emoji;
+                }
+
+                const areaRect = gameArea.getBoundingClientRect();
+                const size = Math.min(areaRect.width, areaRect.height) * 0.12;
+                const x = Math.random() * (areaRect.width - size);
+                const y = Math.random() * (areaRect.height - size);
+                el.style.left = x + 'px';
+                el.style.top = y + 'px';
+                el.style.fontSize = size + 'px';
+                if (type === TYPES.PHOTO) {
+                    el.style.width = size + 'px';
+                    el.style.height = size + 'px';
+                }
+
+                const speedX = (Math.random() - 0.5) * 4;
+                const speedY = (Math.random() - 0.5) * 4;
+                const data = {
+                    el: el,
+                    x: x,
+                    y: y,
+                    speedX: speedX,
+                    speedY: speedY,
+                    width: size,
+                    height: size,
+                    type: type,
+                    timer: null
+                };
+
+                data.timer = setTimeout(() => {
+                    if (data.el.parentNode) {
+                        data.el.remove();
+                        const idx = hearts.indexOf(data);
+                        if (idx > -1) hearts.splice(idx, 1);
+                    }
+                }, HEART_LIFETIME);
+
+                const clickHandler = (e) => {
+                    e.stopPropagation();
+                    if (isComplete || !gameActive) return;
+                    if (el.classList.contains('hit')) return;
+
+                    if (data.timer) {
+                        clearTimeout(data.timer);
+                        data.timer = null;
+                    }
+
+                    let delta = SCORES[type];
+                    let newScore = score + delta;
+                    if (newScore < 0) newScore = 0;
+                    score = newScore;
+                    scoreDisplay.textContent = score;
+
+                    // Звук
+                    if (type === TYPES.DOUBLE) playDoubleSound();
+                    else if (type === TYPES.BROKEN) playBrokenSound();
+                    else if (type === TYPES.BOMB) playBombSound();
+                    else if (type === TYPES.PHOTO) playPhotoSound();
+                    else playHitSound();
+
+                    el.classList.add('hit');
+                    const idx = hearts.indexOf(data);
+                    if (idx > -1) hearts.splice(idx, 1);
+                    setTimeout(() => {
+                        if (el.parentNode) el.remove();
+                    }, 300);
+
+                    if (score === targetScore) {
+                        completeGame();
+                    }
+                };
+
+                el.addEventListener('click', clickHandler);
+                el.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    clickHandler(e);
+                }, { passive: false });
+
+                gameArea.appendChild(el);
+                hearts.push(data);
+            }
+
+            function updateHearts() {
+                if (!gameActive || isComplete) {
+                    hearts.forEach(h => {
+                        if (h.timer) clearTimeout(h.timer);
+                        if (h.el.parentNode) h.el.remove();
+                    });
+                    hearts = [];
+                    return;
+                }
+
+                const areaRect = gameArea.getBoundingClientRect();
+                const margin = 10;
+                for (let i = hearts.length - 1; i >= 0; i--) {
+                    const h = hearts[i];
+                    h.x += h.speedX;
+                    h.y += h.speedY;
+
+                    if (h.x <= margin || h.x + h.width >= areaRect.width - margin) {
+                        h.speedX = -h.speedX;
+                        h.x += h.speedX;
+                    }
+                    if (h.y <= margin || h.y + h.height >= areaRect.height - margin) {
+                        h.speedY = -h.speedY;
+                        h.y += h.speedY;
+                    }
+
+                    h.el.style.left = h.x + 'px';
+                    h.el.style.top = h.y + 'px';
+
+                    if (h.x < -100 || h.x > areaRect.width + 100 || h.y < -100 || h.y > areaRect.height + 100) {
+                        if (h.timer) clearTimeout(h.timer);
+                        if (h.el.parentNode) h.el.remove();
+                        hearts.splice(i, 1);
+                    }
+                }
+            }
+
+            function gameLoop() {
+                updateHearts();
+                animationFrame = requestAnimationFrame(gameLoop);
+            }
+
+            // ---------- ЗАВЕРШЕНИЕ ----------
+            function completeGame() {
+                if (isComplete) return;
+                isComplete = true;
+                gameActive = false;
+                if (spawnTimer) clearInterval(spawnTimer);
+                playWinSound();
+                winOverlay.classList.add('show');
+
+                hearts.forEach(h => {
+                    if (h.timer) clearTimeout(h.timer);
+                    if (h.el.parentNode) h.el.remove();
+                });
+                hearts = [];
+
+                if (winTimer) clearTimeout(winTimer);
+                // кнопки уже видны
+            }
+
+            // ---------- СБРОС ----------
+            function resetGame(newTarget) {
+                if (spawnTimer) clearInterval(spawnTimer);
+                if (animationFrame) cancelAnimationFrame(animationFrame);
+                if (winTimer) clearTimeout(winTimer);
+                gameActive = false;
+                isComplete = false;
+                hearts.forEach(h => {
+                    if (h.timer) clearTimeout(h.timer);
+                    if (h.el.parentNode) h.el.remove();
+                });
+                hearts = [];
+                score = 0;
+                scoreDisplay.textContent = '0';
+                winOverlay.classList.remove('show');
+
+                if (newTarget !== undefined) {
+                    targetScore = newTarget;
+                }
+                targetDisplay.textContent = targetScore;
+
+                gameActive = true;
+                isComplete = false;
+                spawnTimer = setInterval(spawnHeart, SPAWN_INTERVAL);
+                setTimeout(spawnHeart, 200);
+                if (animationFrame) cancelAnimationFrame(animationFrame);
+                gameLoop();
+            }
+
+            // ---------- ОБРАБОТЧИК КНОПКИ "ЗАНОВО" ----------
+            resetBtn.addEventListener('click', function() {
+                // Если текущая цель 67, то после перезапуска ставим 1712, иначе оставляем 1712
+                const nextTarget = (targetScore === INITIAL_TARGET) ? NEW_TARGET : targetScore;
+                resetGame(nextTarget);
+            });
+
+            // ---------- ИНИЦИАЛИЗАЦИЯ ----------
+            function init() {
+                targetScore = INITIAL_TARGET;
+                targetDisplay.textContent = targetScore;
+                gameActive = true;
+                isComplete = false;
+                spawnTimer = setInterval(spawnHeart, SPAWN_INTERVAL);
+                setTimeout(spawnHeart, 300);
+                setTimeout(spawnHeart, 600);
+                gameLoop();
+            }
+
+            init();
+            console.log('Игра с новыми типами (бомба и фото) запущена!');
+        })();
+    </script>
+</body>
+</html>
